@@ -34,7 +34,7 @@ export SDL_VIDEODRIVER=x11
 { echo "vglrun: $(command -v vglrun || echo missing)"; ls /dev/nvidia* 2>/dev/null | tr "\n" " "; echo; ls /usr/lib/x86_64-linux-gnu/libnvidia-egl* /usr/lib/x86_64-linux-gnu/libEGL_nvidia* /usr/share/glvnd/egl_vendor.d/ 2>/dev/null | tr "\n" " "; echo; eglinfo -B 2>&1 | head -12; } >/work/logs/gpu.log 2>&1
 if command -v vglrun >/dev/null && VGL_DISPLAY=egl vglrun -d egl glxinfo -B >/work/logs/glx.log 2>&1; then export VGL_DISPLAY=egl; RUN="vglrun -d egl"; log "GL: VirtualGL/EGL → $(grep -m1 'OpenGL renderer' /work/logs/glx.log)"; else RUN=""; log "GL: software (llvmpipe)"; export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe; fi
 export RUN
-if ffmpeg -hide_banner -encoders 2>/dev/null | grep -q h264_nvenc && nvidia-smi >/dev/null 2>&1; then ENC="-c:v h264_nvenc -preset p4 -tune ll -b:v $BITRATE -maxrate $BITRATE -bufsize 2M -g $((FPS*2))"; log "encoder: nvenc"; else ENC="-c:v libx264 -preset veryfast -tune zerolatency -b:v $BITRATE -g $((FPS*2))"; log "encoder: x264"; fi
+if ffmpeg -hide_banner -encoders 2>/dev/null | grep -q h264_nvenc && nvidia-smi >/dev/null 2>&1; then ENC="-c:v h264_nvenc -preset p4 -tune ll -b:v $BITRATE -maxrate $BITRATE -bufsize 2M -g $((FPS*2))"; log "encoder: nvenc"; else ENC="-c:v libx264 -preset veryfast -tune zerolatency -pix_fmt yuv420p -b:v $BITRATE -maxrate $BITRATE -bufsize 2M -g $((FPS*2))"; log "encoder: x264"; fi
 OUT="-f mpegts"; [ "$VIA" = rtmp ] && OUT="-f flv"
 # game audio: a PulseAudio null sink inside the pod; every game is pointed at it (PULSE_SINK / SDL / OpenAL) and
 # ffmpeg records the sink's monitor as the AAC track; falls back to silence if Pulse will not start
