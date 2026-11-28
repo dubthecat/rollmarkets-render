@@ -1,4 +1,18 @@
 #!/usr/bin/env bash
+# START_AT (unix seconds, set by the engine): the pod is rented a few minutes before the match so the stream is already up;
+# the match is held here until its planned start. A countdown is shown on the captured display when ffplay is present.
+if [ -n "${START_AT:-}" ]; then
+  HOLD=$(( START_AT - $(date +%s) ))
+  if [ "$HOLD" -gt 0 ] && [ "$HOLD" -le 1800 ]; then
+    echo "holding the match ${HOLD}s until its planned start"; SLATE=""
+    if command -v ffplay >/dev/null 2>&1; then
+      ffplay -hide_banner -loglevel error -noborder -x "${W:-960}" -y "${H:-540}" -f lavfi -i "color=c=0x0b0f14:s=${W:-960}x${H:-540}:r=5,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:fontcolor=white:fontsize=34:x=(w-text_w)/2:y=(h-text_h)/2:text='Match starts in %{eif\:max(0\,${HOLD}-t)\:d} s'" >/dev/null 2>&1 &
+      SLATE=$!
+    fi
+    sleep "$HOLD"
+    [ -n "$SLATE" ] && kill "$SLATE" 2>/dev/null
+  fi
+fi
 # An AI-only race in SuperTuxKart's PROFILE mode (--profile-laps: every kart is driven by the game's AI,
 # the camera follows the first kart, the game prints every kart's finishing position to its log when the
 # race is over and quits by itself). $PLAYERS: [{name, kart, ai}] (kart = STK kart ident).

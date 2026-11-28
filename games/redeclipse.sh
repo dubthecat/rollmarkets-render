@@ -1,4 +1,18 @@
 #!/usr/bin/env bash
+# START_AT (unix seconds, set by the engine): the pod is rented a few minutes before the match so the stream is already up;
+# the match is held here until its planned start. A countdown is shown on the captured display when ffplay is present.
+if [ -n "${START_AT:-}" ]; then
+  HOLD=$(( START_AT - $(date +%s) ))
+  if [ "$HOLD" -gt 0 ] && [ "$HOLD" -le 1800 ]; then
+    echo "holding the match ${HOLD}s until its planned start"; SLATE=""
+    if command -v ffplay >/dev/null 2>&1; then
+      ffplay -hide_banner -loglevel error -noborder -x "${W:-960}" -y "${H:-540}" -f lavfi -i "color=c=0x0b0f14:s=${W:-960}x${H:-540}:r=5,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:fontcolor=white:fontsize=34:x=(w-text_w)/2:y=(h-text_h)/2:text='Match starts in %{eif\:max(0\,${HOLD}-t)\:d} s'" >/dev/null 2>&1 &
+      SLATE=$!
+    fi
+    sleep "$HOLD"
+    [ -n "$SLATE" ] && kill "$SLATE" 2>/dev/null
+  fi
+fi
 # Red Eclipse (the eclipse arena): a four-minute team deathmatch between the engine's bots on a private dedicated
 # server, watched by a spectator client in TV mode that render.sh captures. Result = the client scoreboard's team totals.
 set -uo pipefail
